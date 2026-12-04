@@ -11,11 +11,7 @@ struct FinanceApp: App {
     @State private var proStore = ProStore()
 
     init() {
-        let portfolio = Portfolio.load()
-        if UserDefaults.standard.bool(forKey: ProPreview.freshKey) {
-            portfolio.beginFirstUse()
-        }
-        _portfolio = State(initialValue: portfolio)
+        _portfolio = State(initialValue: Portfolio.load())
         _palette = State(initialValue: Palette.load())
         ICloudBackup.register()
         ICloudBackup.refreshSchedule()
@@ -69,7 +65,7 @@ final class FinanceAppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-/// One-time unlock. The gear menu can still preview a tier without a purchase.
+/// One-time unlock. StoreKit is the only way this flips on.
 @Observable
 final class ProStore {
     static let productID = "com.deanaa776622.finance.pro"

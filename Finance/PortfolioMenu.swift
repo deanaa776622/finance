@@ -12,7 +12,6 @@ struct PortfolioMenu: ViewModifier {
     @Environment(Portfolio.self) private var portfolio
     @AppStorage("hideAmounts") private var hideAmounts = false
     @AppStorage(ProPreview.key) private var isPro = false
-    @AppStorage(ProPreview.freshKey) private var isFresh = false
     @AppStorage("assetSortKey") private var sortKey = "stored"
     @AppStorage("assetSortAscending") private var sortAscending = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -158,9 +157,6 @@ struct PortfolioMenu: ViewModifier {
 
     private var settingsMenu: some View {
         Menu {
-            previewChoice("付費版", chosen: !isFresh && isPro) { selectStored(pro: true) }
-            previewChoice("免費版", chosen: !isFresh && !isPro) { selectStored(pro: false) }
-            previewChoice("第一次使用", chosen: isFresh) { selectFirstUse() }
             Button("完整記錄") { showPaywall = true }
             Button("顏色設定") { showColors = true }
             Button("iCloud 備份") { showBackup = true }
@@ -193,31 +189,6 @@ struct PortfolioMenu: ViewModifier {
             Image(systemName: "arrow.up.arrow.down")
         }
         .accessibilityLabel("排序")
-    }
-
-    private func previewChoice(_ title: String, chosen: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            if chosen {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
-        }
-    }
-
-    private func selectStored(pro: Bool) {
-        if !isFresh, isPro == pro { return }
-        if isFresh {
-            portfolio.endFirstUse()
-            isFresh = false
-        }
-        isPro = pro
-    }
-
-    private func selectFirstUse() {
-        guard !isFresh else { return }
-        portfolio.beginFirstUse()
-        isFresh = true
     }
 
     private func save(_ item: AssetItem) {

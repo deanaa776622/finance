@@ -3,7 +3,6 @@ import SwiftUI
 /// Free-tier limits. A purchase writes the same key StoreKit checks.
 enum ProPreview {
     static let key = "previewPro"
-    static let freshKey = "previewFresh"
     static let freeAssetLimit = 10
 
     static func canAddAsset(count: Int, isPro: Bool) -> Bool {

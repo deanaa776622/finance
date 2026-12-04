@@ -13,9 +13,6 @@ final class Portfolio {
     /// Hand-entered totals for past months that had no asset records.
     var backfills: [MonthBackfill]
 
-    /// First-use preview keeps edits in memory. The file on disk stays as it was.
-    var discardsSaves = false
-
     private static var fileURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("portfolio.json")
@@ -73,7 +70,6 @@ final class Portfolio {
             rateMonths: &rateMonths,
             book: RateBook.rates()
         )
-        if discardsSaves { return }
         let snap = Snapshot(
             items: items,
             targets: targets,
@@ -290,31 +286,6 @@ final class Portfolio {
             changed = true
         }
         if changed { save() }
-    }
-
-    /// Empty portfolio for the first-use preview. Nothing here is written.
-    func beginFirstUse() {
-        discardsSaves = true
-        items = []
-        targets = nil
-        targetTotal = nil
-        savings = nil
-        histories = [:]
-        rateMonths = [:]
-        backfills = []
-    }
-
-    /// Drop the preview and show the portfolio that was already on disk.
-    func endFirstUse() {
-        let stored = Portfolio.load()
-        items = stored.items
-        targets = stored.targets
-        targetTotal = stored.targetTotal
-        savings = stored.savings
-        histories = stored.histories
-        rateMonths = stored.rateMonths
-        backfills = stored.backfills
-        discardsSaves = false
     }
 
     /// A past month with no per-asset mark. An existing backfill can be replaced.
