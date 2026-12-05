@@ -159,19 +159,29 @@ struct SavingsTunerView: View {
             }
             .groupHeaderChrome()
             if statusOpen {
-                LabeledContent("目前流動資產") {
-                    Text(currentAssetsText)
-                        .foregroundStyle(palette.quietInk)
-                }
-                .groupCardRow(isFirst: true, isLast: false)
+                #if DEBUG
+                liquidAssetsRow(isLast: false)
                 LabeledContent("額外收入") {
                     Text(incomeShortfallText)
                         .foregroundStyle(palette.quietInk)
                 }
                 .groupCardRow(isFirst: false, isLast: true, measureID: railEpoch) { statusRail.bottom = $0 }
+                #else
+                liquidAssetsRow(isLast: true)
+                #endif
             }
         }
         .foregroundStyle(palette.ink)
+    }
+
+    private func liquidAssetsRow(isLast: Bool) -> some View {
+        LabeledContent("目前流動資產") {
+            Text(currentAssetsText)
+                .foregroundStyle(palette.quietInk)
+        }
+        .groupCardRow(isFirst: true, isLast: isLast, measureID: isLast ? railEpoch : 0) { y in
+            if isLast { statusRail.bottom = y }
+        }
     }
 
     private func notePayment(_ old: String, _ new: String) {
@@ -261,6 +271,7 @@ struct SavingsTunerView: View {
         return yearsText.isEmpty ? "--" : "\(yearsText) 年"
     }
 
+    #if DEBUG
     /// Spending not covered by withdrawing from today's assets at the set rate.
     private var incomeShortfallText: String {
         guard let cost = NumberParse.decimal(costText), cost >= 0,
@@ -273,6 +284,7 @@ struct SavingsTunerView: View {
         )
         return MoneyFormat.string(gap, hidden: hideAmounts)
     }
+    #endif
 
     private var draftOutlook: SavingsOutlook? {
         draft.map { SavingsMath.outlook(plan: $0, presentValue: portfolio.allocableTotal) }
