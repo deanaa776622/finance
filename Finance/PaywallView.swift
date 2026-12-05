@@ -21,10 +21,10 @@ struct PaywallView: View {
         NavigationStack {
             Form {
                 Section {
-                    labeled("不限筆數", "免費版最多 \(ProPreview.freeAssetLimit) 筆")
-                    labeled("自動更新股價", "不用每次手動填價格")
-                    labeled("距離目標", "看還要幾年、每月該存多少")
-                    labeled("補登過去月份", "把更早的資產補進趨勢")
+                    labeled("不限筆數", "免費版上限為 \(ProPreview.freeAssetLimit) 筆")
+                    labeled("自動更新股價", "現值依最新報價更新")
+                    labeled("計畫設定", "估算達成目標所需時間")
+                    labeled("補登過去月份", "將較早月份補入資產趨勢")
                 }
                 .listRowBackground(palette.panel)
                 Section {
