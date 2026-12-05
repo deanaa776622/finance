@@ -33,7 +33,9 @@ struct PaywallView: View {
                     Button("恢復購買") { Task { await restore() } }
                         .disabled(store.buying)
                 } footer: {
-                    Text(store.note.isEmpty ? "一次買斷，沒有每月扣款。" : store.note)
+                    if !store.note.isEmpty {
+                        Text(store.note)
+                    }
                 }
                 .listRowBackground(palette.panel)
             }
@@ -73,7 +75,7 @@ struct PaywallView: View {
         .task { await store.load() }
     }
 
-    /// The half-height sheet clips the price and the one-time note.
+    /// The half-height sheet clips the price and any status under restore.
     private func growShortDetent() {
         guard pendingContent > laidOut + 0.5 || shortHeight == nil else { return }
         guard chrome > 1, pendingContent > 1, pendingOverflow > 8 else { return }
@@ -86,7 +88,7 @@ struct PaywallView: View {
 
     private var buyTitle: String {
         if isPro { return "已解鎖" }
-        if let product = store.product { return "以 \(product.displayPrice) 買斷" }
+        if let product = store.product { return "以 \(product.displayPrice) 升級完整版" }
         return "讀取價格"
     }
 
