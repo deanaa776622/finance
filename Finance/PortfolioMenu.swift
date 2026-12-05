@@ -171,7 +171,7 @@ struct PortfolioMenu: ViewModifier {
             previewChoice("免費版", chosen: !isFresh && !isPro) { selectStored(pro: false) }
             previewChoice("第一次使用", chosen: isFresh) { selectFirstUse() }
             #endif
-            Button("完整記錄") { showPaywall = true }
+            Button("升級完整版") { showPaywall = true }
             #if DEBUG
             Button("顏色設定") { showColors = true }
             #endif
