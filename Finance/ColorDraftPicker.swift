@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if DEBUG
 /// Presents the system color wheel. 確認 applies; close and swipe discard.
 /// ponytail: a child picker never updates its color — it has to be presented.
 struct ColorDraftPresenter: UIViewControllerRepresentable {
@@ -206,3 +207,4 @@ private final class PaletteColorPicker: UIColorPickerViewController {
         sheet.prefersGrabberVisible = true
     }
 }
+#endif

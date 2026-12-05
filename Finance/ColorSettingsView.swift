@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if DEBUG
 struct ColorSettingsView: View {
     @Environment(Palette.self) private var palette
     @Environment(\.dismiss) private var dismiss
@@ -200,3 +201,4 @@ private struct ThemeList: View {
     ColorSettingsView()
         .environment(Palette())
 }
+#endif

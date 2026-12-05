@@ -12,6 +12,9 @@ struct PortfolioMenu: ViewModifier {
     @Environment(Portfolio.self) private var portfolio
     @AppStorage("hideAmounts") private var hideAmounts = false
     @AppStorage(ProPreview.key) private var isPro = false
+    #if DEBUG
+    @AppStorage(ProPreview.freshKey) private var isFresh = false
+    #endif
     @AppStorage("assetSortKey") private var sortKey = "stored"
     @AppStorage("assetSortAscending") private var sortAscending = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,7 +23,9 @@ struct PortfolioMenu: ViewModifier {
     @State private var showAssetLimit = false
     @State private var showQuoteLocked = false
     @State private var showBackfillLocked = false
+    #if DEBUG
     @State private var showColors = false
+    #endif
     @State private var showBackup = false
     @State private var showPaywall = false
     @State private var showBackfill = false
@@ -33,7 +38,9 @@ struct PortfolioMenu: ViewModifier {
             .onChange(of: standDisplay) { _, on in
                 guard on else { return }
                 showAdd = false
+                #if DEBUG
                 showColors = false
+                #endif
                 showBackup = false
                 showPaywall = false
                 showBackfill = false
@@ -60,7 +67,9 @@ struct PortfolioMenu: ViewModifier {
             .sheet(isPresented: $showAdd) {
                 AssetEditor(item: nil, defaultKind: .original, onSave: save)
             }
+            #if DEBUG
             .sheet(isPresented: $showColors) { ColorSettingsView() }
+            #endif
             .sheet(isPresented: $showBackup) { BackupSettingsView() }
             .sheet(isPresented: $showPaywall) { PaywallView() }
             .sheet(isPresented: $showBackfill) { MonthBackfillView() }
@@ -157,8 +166,15 @@ struct PortfolioMenu: ViewModifier {
 
     private var settingsMenu: some View {
         Menu {
+            #if DEBUG
+            previewChoice("付費版", chosen: !isFresh && isPro) { selectStored(pro: true) }
+            previewChoice("免費版", chosen: !isFresh && !isPro) { selectStored(pro: false) }
+            previewChoice("第一次使用", chosen: isFresh) { selectFirstUse() }
+            #endif
             Button("完整記錄") { showPaywall = true }
+            #if DEBUG
             Button("顏色設定") { showColors = true }
+            #endif
             Button("iCloud 備份") { showBackup = true }
             Button("補登過去月份") {
                 guard isPro else {
@@ -190,6 +206,33 @@ struct PortfolioMenu: ViewModifier {
         }
         .accessibilityLabel("排序")
     }
+
+    #if DEBUG
+    private func previewChoice(_ title: String, chosen: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if chosen {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
+            }
+        }
+    }
+
+    private func selectStored(pro: Bool) {
+        if !isFresh, isPro == pro { return }
+        if isFresh {
+            portfolio.endFirstUse()
+            isFresh = false
+        }
+        isPro = pro
+    }
+
+    private func selectFirstUse() {
+        guard !isFresh else { return }
+        portfolio.beginFirstUse()
+        isFresh = true
+    }
+    #endif
 
     private func save(_ item: AssetItem) {
         saveAsset(item, portfolio: portfolio, groups: groups, isPro: isPro)

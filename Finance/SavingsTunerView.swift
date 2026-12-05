@@ -9,6 +9,9 @@ struct SavingsTunerView: View {
     @Environment(Palette.self) private var palette
     @AppStorage("hideAmounts") private var hideAmounts = false
     @AppStorage(ProPreview.key) private var isPro = false
+    #if DEBUG
+    @AppStorage(ProPreview.freshKey) private var isFresh = false
+    #endif
     @FocusState private var field: Field?
     @State private var costText = ""
     @State private var withdrawText = ""
@@ -41,6 +44,9 @@ struct SavingsTunerView: View {
                 groups: assetGroups
             ))
             .onAppear(perform: load)
+            #if DEBUG
+            .onChange(of: isFresh) { _, _ in load() }
+            #endif
             .onChange(of: costText) { _, _ in followInputs() }
             .onChange(of: withdrawText) { _, _ in followInputs() }
             .onChange(of: rateText) { _, _ in followInputs() }

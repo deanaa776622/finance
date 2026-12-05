@@ -11,7 +11,13 @@ struct FinanceApp: App {
     @State private var proStore = ProStore()
 
     init() {
-        _portfolio = State(initialValue: Portfolio.load())
+        let portfolio = Portfolio.load()
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: ProPreview.freshKey) {
+            portfolio.beginFirstUse()
+        }
+        #endif
+        _portfolio = State(initialValue: portfolio)
         _palette = State(initialValue: Palette.load())
         ICloudBackup.register()
         ICloudBackup.refreshSchedule()
@@ -65,7 +71,7 @@ final class FinanceAppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-/// One-time unlock. StoreKit is the only way this flips on.
+/// One-time unlock. StoreKit writes this. Debug can preview a tier without a purchase.
 @Observable
 final class ProStore {
     static let productID = "com.deanaa776622.finance.pro"

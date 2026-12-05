@@ -50,9 +50,12 @@ final class Palette {
         self.drift = drift
         self.ground = ground
         self.inkChoice = ink
+        #if DEBUG
         themes = Self.loadThemes()
+        #endif
     }
 
+    #if DEBUG
     private(set) var themes: [PaletteTheme] = []
 
     func saveTheme(named rawName: String) {
@@ -86,8 +89,10 @@ final class Palette {
         ground = theme.colors.ground.color
         inkChoice = theme.colors.ink?.color
     }
+    #endif
 
     static func load() -> Palette {
+        #if DEBUG
         guard let data = UserDefaults.standard.data(forKey: key),
               let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
             return Palette()
@@ -102,6 +107,9 @@ final class Palette {
             ground: stored.ground.color,
             ink: stored.ink?.color
         )
+        #else
+        return Palette()
+        #endif
     }
 
     func reset() {
@@ -146,6 +154,7 @@ final class Palette {
     }
 
     private func store() {
+        #if DEBUG
         let stored = Stored(
             original: RGB(original),
             leverage: RGB(leverage),
@@ -159,8 +168,10 @@ final class Palette {
         if let data = try? JSONEncoder().encode(stored) {
             UserDefaults.standard.set(data, forKey: Self.key)
         }
+        #endif
     }
 
+    #if DEBUG
     private static func loadThemes() -> [PaletteTheme] {
         guard let data = UserDefaults.standard.data(forKey: themesKey),
               let themes = try? JSONDecoder().decode([PaletteTheme].self, from: data) else {
@@ -177,6 +188,7 @@ final class Palette {
 
     private static let key = "palette"
     private static let themesKey = "palette.themes"
+    #endif
     static let defaultOriginal = Color(red: 123 / 255.0, green: 163 / 255.0, blue: 201 / 255.0)
     static let defaultLeverage = Color(red: 125 / 255.0, green: 154 / 255.0, blue: 134 / 255.0)
     static let defaultCash = Color(red: 196 / 255.0, green: 180 / 255.0, blue: 138 / 255.0)
@@ -190,6 +202,7 @@ final class Palette {
     }
 }
 
+#if DEBUG
 private struct RGB: Codable {
     var r, g, b: Double
     var color: Color { Color(red: r, green: g, blue: b) }
@@ -216,6 +229,7 @@ struct PaletteTheme: Identifiable, Codable {
     var name: String
     fileprivate var colors: Stored
 }
+#endif
 
 extension View {
     /// Sheet chrome and rows, one step lighter than the page.
