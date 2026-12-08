@@ -14,6 +14,7 @@ extension GlowOrb {
     /// Full-size orb. Blur uses this same ratio at every size, so a small orb stays as bright.
     static let fullDiameter: CGFloat = 520
     static let fullBlur: CGFloat = 80
+    static let alpha: Double = 0.75
 
     static func orbs(for portfolio: Portfolio, palette: Palette) -> [GlowOrb] {
         AssetKind.allCases.filter(\.countsTowardAllocation).compactMap { kind in
@@ -22,7 +23,7 @@ extension GlowOrb {
             let layout = kind.glowLayout
             return GlowOrb(
                 id: kind.rawValue,
-                color: palette.grayed(for: kind, factor: portfolio.driftFactor(for: kind)),
+                color: vividGlow(palette.grayed(for: kind, factor: portfolio.driftFactor(for: kind))),
                 diameter: fullDiameter * achieve,
                 anchor: layout.anchor,
                 points: layout.points,
@@ -30,6 +31,17 @@ extension GlowOrb {
             )
         }
     }
+}
+
+/// Home orbs only. One step out from gray so the light stays soft but reads as color.
+/// ponytail: fixed chroma step; add a control if this needs tuning.
+private func vividGlow(_ color: Color) -> Color {
+    let c = color.resolve(in: EnvironmentValues())
+    let r = Double(c.red), g = Double(c.green), b = Double(c.blue)
+    let y = (r + g + b) / 3
+    let k = 1.6
+    func channel(_ v: Double) -> Double { min(1, max(0, y + (v - y) * k)) }
+    return Color(red: channel(r), green: channel(g), blue: channel(b))
 }
 
 private extension AssetKind {
@@ -79,14 +91,14 @@ struct GlowBackground: View {
                     let d = orb.diameter * scale
                     let blur = GlowOrb.fullBlur * d / GlowOrb.fullDiameter
                     if reduceMotion || orb.points.count < 2 {
-                        glowCircle(orb, diameter: d, blur: blur, alpha: 0.55, point: .zero, in: geo)
+                        glowCircle(orb, diameter: d, blur: blur, alpha: GlowOrb.alpha, point: .zero, in: geo)
                     } else {
                         TimelineView(.animation) { timeline in
                             glowCircle(
                                 orb,
                                 diameter: d,
                                 blur: blur,
-                                alpha: 0.55,
+                                alpha: GlowOrb.alpha,
                                 point: drift(orb, at: timeline.date),
                                 in: geo
                             )
