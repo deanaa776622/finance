@@ -90,6 +90,31 @@ final class Portfolio {
         try? data.write(to: Self.fileURL, options: [.atomic])
     }
 
+    /// Replaces the saved records with a backup file, then reloads them into memory.
+    func replace(with data: Data) -> Result<Void, ICloudBackup.Failure> {
+        guard (try? JSONDecoder().decode(Snapshot.self, from: data)) != nil else {
+            return .failure(.failed)
+        }
+        guard BackupGate.enter() else { return .failure(.busy) }
+        defer { BackupGate.leave() }
+        do { try data.write(to: Self.fileURL, options: [.atomic]) } catch { return .failure(.failed) }
+        adopt(Portfolio.load())
+        return .success(())
+    }
+
+    private func adopt(_ stored: Portfolio) {
+        items = stored.items
+        targets = stored.targets
+        targetTotal = stored.targetTotal
+        savings = stored.savings
+        histories = stored.histories
+        rateMonths = stored.rateMonths
+        backfills = stored.backfills
+        #if DEBUG
+        discardsSaves = false
+        #endif
+    }
+
     var netWorth: Decimal {
         items.reduce(0) { partial, item in
             item.kind == .debt ? partial - item.twdValue : partial + item.twdValue
@@ -310,15 +335,7 @@ final class Portfolio {
 
     /// Drop the preview and show the portfolio that was already on disk.
     func endFirstUse() {
-        let stored = Portfolio.load()
-        items = stored.items
-        targets = stored.targets
-        targetTotal = stored.targetTotal
-        savings = stored.savings
-        histories = stored.histories
-        rateMonths = stored.rateMonths
-        backfills = stored.backfills
-        discardsSaves = false
+        adopt(Portfolio.load())
     }
     #endif
 

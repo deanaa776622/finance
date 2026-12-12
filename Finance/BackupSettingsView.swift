@@ -1,16 +1,23 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Daily iCloud copy of the asset records, and a button to copy them now.
+/// Daily iCloud copy of the asset records, backup now, and restore from a chosen file.
 struct BackupSettingsView: View {
+    @Environment(Portfolio.self) private var portfolio
     @Environment(Palette.self) private var palette
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ICloudBackup.enabledKey) private var enabled = false
     @AppStorage(ICloudBackup.minutesKey) private var minutes = ICloudBackup.defaultMinutes
     @State private var note = ""
+    @State private var restoreNote = ""
     @State private var working = false
     @State private var picking = false
+    @State private var pickingFile = false
     @State private var pendingBackup = false
+    @State private var pendingRestore: Data?
+    @State private var restoreName = ""
+    @State private var confirming = false
+    @State private var detent: PresentationDetent = .large
     @State private var folderLabel = ICloudBackup.folderName
 
     var body: some View {
@@ -21,7 +28,7 @@ struct BackupSettingsView: View {
                         .tint(Color("AccentColor"))
                     DatePicker("時間", selection: clock, displayedComponents: .hourAndMinute)
                         .disabled(!enabled)
-                    Button { picking = true } label: {
+                    Button { chooseFolder() } label: {
                         LabeledContent("備份位置", value: folderLabel)
                     }
                 } footer: {
@@ -33,6 +40,15 @@ struct BackupSettingsView: View {
                         .disabled(working)
                 } footer: {
                     Text(note)
+                }
+                .listRowBackground(palette.panel)
+                Section {
+                    Button("從備份檔還原") { chooseFile() }
+                        .disabled(working)
+                } footer: {
+                    Text(restoreNote.isEmpty
+                        ? "選一份先前的備份檔。還原後，這台裝置上的資產紀錄會換成那一份。"
+                        : restoreNote)
                 }
                 .listRowBackground(palette.panel)
             }
@@ -49,15 +65,24 @@ struct BackupSettingsView: View {
             }
         }
         .presentationBackground(palette.panel)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
         .onAppear { note = lastLine }
         .onChange(of: enabled) { _, on in
-            if on, !ICloudBackup.hasFolder { picking = true }
+            if on, !ICloudBackup.hasFolder { chooseFolder() }
             ICloudBackup.refreshSchedule()
         }
         .onChange(of: minutes) { _, _ in ICloudBackup.refreshSchedule() }
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
+        .fileImporter(
+            isPresented: $picking,
+            allowedContentTypes: pickingFile ? [.json] : [.folder]
+        ) { result in
+            let file = pickingFile
+            pickingFile = false
+            if file {
+                openBackup(result)
+                return
+            }
             guard case .success(let url) = result, ICloudBackup.remember(url) else {
                 if !ICloudBackup.hasFolder { enabled = false }
                 pendingBackup = false
@@ -69,6 +94,52 @@ struct BackupSettingsView: View {
                 pendingBackup = false
                 Task { await backup() }
             }
+        }
+        .confirmationDialog(
+            "還原這份備份？",
+            isPresented: $confirming,
+            titleVisibility: .visible
+        ) {
+            Button("還原", role: .destructive) { restore() }
+            Button("取消", role: .cancel) { pendingRestore = nil }
+        } message: {
+            Text("會用「\(restoreName)」取代目前的資產紀錄。")
+        }
+    }
+
+    /// Present on the next turn so the importer sees the updated file type.
+    private func chooseFolder() {
+        pickingFile = false
+        DispatchQueue.main.async { picking = true }
+    }
+
+    private func chooseFile() {
+        pickingFile = true
+        DispatchQueue.main.async { picking = true }
+    }
+
+    private func openBackup(_ result: Result<URL, Error>) {
+        guard case .success(let url) = result else { return }
+        switch ICloudBackup.readBackup(url) {
+        case .success(let data):
+            pendingRestore = data
+            restoreName = url.lastPathComponent
+            DispatchQueue.main.async { confirming = true }
+        case .failure:
+            restoreNote = "這份檔案讀不到，或不是資產備份"
+        }
+    }
+
+    private func restore() {
+        guard let data = pendingRestore else { return }
+        pendingRestore = nil
+        switch portfolio.replace(with: data) {
+        case .success:
+            dismiss()
+        case .failure(.busy):
+            restoreNote = "正在備份"
+        case .failure:
+            restoreNote = "這次沒有還原成功"
         }
     }
 
@@ -97,7 +168,7 @@ struct BackupSettingsView: View {
     private func backup() async {
         guard ICloudBackup.hasFolder else {
             pendingBackup = true
-            picking = true
+            chooseFolder()
             return
         }
         working = true

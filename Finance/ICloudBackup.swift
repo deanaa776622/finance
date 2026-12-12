@@ -71,6 +71,16 @@ enum ICloudBackup {
         await Task.detached(priority: .utility) { copy(scheduled: false) }.value
     }
 
+    /// A file the user picked. Kept only when it decodes as asset records.
+    static func readBackup(_ url: URL) -> Result<Data, Failure> {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? read(url),
+              (try? JSONDecoder().decode(Snapshot.self, from: data)) != nil
+        else { return .failure(.failed) }
+        return .success(data)
+    }
+
     static var lastBackup: Date? {
         let raw = UserDefaults.standard.double(forKey: lastKey)
         return raw == 0 ? nil : Date(timeIntervalSince1970: raw)
@@ -121,6 +131,18 @@ enum ICloudBackup {
         return .success(now)
     }
 
+    private static func read(_ url: URL) throws -> Data {
+        let coordinator = NSFileCoordinator()
+        var coordination: NSError?
+        var reading: Result<Data, Error>?
+        coordinator.coordinate(readingItemAt: url, options: [], error: &coordination) { url in
+            reading = Result { try Data(contentsOf: url) }
+        }
+        if let coordination { throw coordination }
+        guard let reading else { throw Failure.failed }
+        return try reading.get()
+    }
+
     private static func write(_ data: Data, to dest: URL) throws {
         let coordinator = NSFileCoordinator()
         var coordination: NSError?
@@ -150,7 +172,7 @@ enum ICloudBackup {
     }
 }
 
-private enum BackupGate {
+enum BackupGate {
     static let lock = NSLock()
     static var running = false
 
