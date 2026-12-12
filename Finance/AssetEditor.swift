@@ -74,6 +74,11 @@ struct AssetEditor: View {
     /// The selected kind's own color, with no drift mixed in.
     private var kindTint: Color { palette.glow(for: kind, factor: 0) }
 
+    /// Kind color lifted just enough to read as button text on the sheet.
+    private var actionTint: Color {
+        kindTint.readable(on: palette.panel, scheme: palette.colorScheme, contrast: 7)
+    }
+
     /// Black or white, so the title stays readable on the selected knob.
     private var knobInk: Color {
         kindTint.relativeLuminance(scheme: palette.colorScheme) > 0.179 ? .black : .white
@@ -147,7 +152,7 @@ struct AssetEditor: View {
                                 }
                             }
                             .buttonStyle(.bordered)
-                            .tint(canQuote ? kindTint : .primary)
+                            .tint(canQuote ? actionTint : .primary)
                             .accessibilityLabel(quoteButtonTitle)
                             .disabled(!canQuote)
                         }
@@ -178,7 +183,7 @@ struct AssetEditor: View {
                                 name = symbol.trimmingCharacters(in: .whitespacesAndNewlines)
                             }
                             .buttonStyle(.bordered)
-                            .tint(canCopySymbol ? kindTint : .primary)
+                            .tint(canCopySymbol ? actionTint : .primary)
                             .disabled(!canCopySymbol)
                         }
                     } label: {
@@ -204,7 +209,7 @@ struct AssetEditor: View {
                                     .imageScale(.small)
                             }
                         }
-                        .tint(kindTint)
+                        .tint(actionTint)
                     } label: {
                         alignedTitle("幣別")
                     }
@@ -235,7 +240,7 @@ struct AssetEditor: View {
                                 }
                             }
                             .buttonStyle(.bordered)
-                            .tint(canLookupRate && !isRefreshingTotal ? kindTint : .primary)
+                            .tint(canLookupRate && !isRefreshingTotal ? actionTint : .primary)
                             .accessibilityLabel(rateButtonTitle)
                             .disabled(!canLookupRate || isRefreshingTotal)
                         }
@@ -264,7 +269,7 @@ struct AssetEditor: View {
                             }
                         }
                         .buttonStyle(.bordered)
-                        .tint(canRefreshTotal ? kindTint : .primary)
+                        .tint(canRefreshTotal ? actionTint : .primary)
                         .accessibilityLabel("更新總金額")
                         .disabled(!canRefreshTotal)
                     }

@@ -260,14 +260,14 @@ private struct PalettePanel: ViewModifier {
 
 extension Color {
     /// Black or white text, whichever contrasts with this fill. The switch is the WCAG crossover.
-    func readable(on background: Color, scheme: ColorScheme) -> Color {
-        guard contrast(against: background, scheme: scheme) < 3 else { return self }
+    func readable(on background: Color, scheme: ColorScheme, contrast minimum: Double = 3) -> Color {
+        guard contrast(against: background, scheme: scheme) < minimum else { return self }
         let ink: Color = background.relativeLuminance(scheme: scheme) > 0.179 ? .black : .white
         var amount = 0.25
         var mixed = self
         for _ in 0..<5 {
             mixed = mix(with: ink, by: amount)
-            if mixed.contrast(against: background, scheme: scheme) >= 3 { return mixed }
+            if mixed.contrast(against: background, scheme: scheme) >= minimum { return mixed }
             amount += 0.15
         }
         return mixed
