@@ -104,13 +104,22 @@ final class Palette {
             realEstate: stored.realEstate?.color ?? Palette.defaultRealEstate,
             debt: stored.debt?.color ?? Palette.defaultDebt,
             drift: stored.drift.color,
-            ground: stored.ground.color,
+            ground: Self.adoptedGround(stored.ground),
             ink: stored.ink?.color
         )
         #else
         return Palette()
         #endif
     }
+
+    #if DEBUG
+    /// Snapshots of the previous night (#14161C) follow the new default.
+    private static func adoptedGround(_ stored: RGB) -> Color {
+        func byte(_ channel: Double) -> Int { Int((channel * 255).rounded()) }
+        let legacy = byte(stored.r) == 20 && byte(stored.g) == 22 && byte(stored.b) == 28
+        return legacy ? defaultGround : stored.color
+    }
+    #endif
 
     func reset() {
         original = Self.defaultOriginal
@@ -195,7 +204,7 @@ final class Palette {
     static let defaultRealEstate = Color(red: 168 / 255.0, green: 146 / 255.0, blue: 184 / 255.0)
     static let defaultDebt = Color(red: 110 / 255.0, green: 98 / 255.0, blue: 88 / 255.0)
     static let defaultDrift = Color(red: 0.85, green: 0.58, blue: 0.42)
-    static let defaultGround = Color(red: 20 / 255.0, green: 22 / 255.0, blue: 28 / 255.0)
+    static let defaultGround = Color(red: 30 / 255.0, green: 30 / 255.0, blue: 30 / 255.0)
 
     private static func automaticInk(on ground: Color) -> Color {
         ground.relativeLuminance(scheme: .dark) > 0.179 ? .black : .white
