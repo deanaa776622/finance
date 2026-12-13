@@ -16,13 +16,13 @@ struct GroupTitle: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(.system(size: titleSize, weight: .semibold))
+                    .font(.system(size: titleSize, weight: .light))
                     .foregroundStyle(palette.ink)
                     .contentTransition(.interpolate)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { titleFrame?($0) }
                 Spacer()
                 Text(value)
-                    .font(.system(size: titleSize))
+                    .font(.system(size: titleSize, weight: .light))
                     .monospacedDigit()
                     .foregroundStyle(valueMuted ? AnyShapeStyle(palette.quietInk) : AnyShapeStyle(palette.ink))
                     .contentTransition(.numericText())

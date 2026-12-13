@@ -99,11 +99,11 @@ struct SavingsPlanLocked: View {
             Button { showPaywall = true } label: {
                 HStack {
                     Text("計畫")
-                        .font(.system(size: titleSize, weight: .semibold))
+                        .font(.system(size: titleSize, weight: .light))
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { titleFrame?($0) }
                     Spacer()
                     Text("未解鎖")
-                        .font(.system(size: titleSize))
+                        .font(.system(size: titleSize, weight: .light))
                         .foregroundStyle(palette.quietInk)
                 }
             }
