@@ -4,13 +4,20 @@ import SwiftUI
 /// The path from today's assets to the target. Press the line to read a year and the two amounts.
 struct SavingsCurve: View {
     var outlook: SavingsOutlook
+    /// False while the page is clipped off the home card, so the draw starts when it opens.
+    var shown = true
     @Environment(Palette.self) private var palette
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("hideAmounts") private var hideAmounts = false
     @State private var selectedYear: Double?
     @State private var yearLabelWidth: CGFloat = 0
     /// Years under the two fingers. The right year is compared with the left.
     @State private var fingerSpan: SavingsFingerSpan?
+    /// Left-to-right entrance. The fill trails the strokes.
+    @State private var lineReveal: CGFloat = 0
+    @State private var fillReveal: CGFloat = 0
+    @State private var didPlay = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -28,6 +35,14 @@ struct SavingsCurve: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase != .active, selectedYear != nil || fingerSpan != nil else { return }
             withoutAnimation { clearPress() }
+        }
+        .onChange(of: showsCurve) { _, show in
+            guard !show else { return }
+            withoutAnimation {
+                didPlay = false
+                lineReveal = 0
+                fillReveal = 0
+            }
         }
     }
 
@@ -49,21 +64,12 @@ struct SavingsCurve: View {
         let floor = min(0, amounts.min() ?? 0)
         let top = max(peak * 1.08, floor + 1)
         return Chart {
-            ForEach(outlook.points) { point in
-                AreaMark(x: .value("年", point.year), y: .value("資產", point.amount), series: .value("線", "股市"))
-                    .interpolationMethod(.monotone)
-                    .foregroundStyle(palette.ink.opacity(0.18).gradient)
-                LineMark(x: .value("年", point.year), y: .value("資產", point.amount), series: .value("線", "股市"))
-                    .interpolationMethod(.monotone)
-                    .foregroundStyle(palette.ink)
-                    .lineStyle(StrokeStyle(lineWidth: 1))
-            }
-            ForEach(outlook.cashPoints, id: \.year) { point in
-                LineMark(x: .value("年", point.year), y: .value("資產", point.amount), series: .value("線", "不投入"))
-                    .interpolationMethod(.monotone)
-                    .foregroundStyle(palette.quietInk)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            }
+            PointMark(x: .value("年", 0), y: .value("資產", floor))
+                .opacity(0)
+                .symbolSize(0)
+            PointMark(x: .value("年", years), y: .value("資產", top))
+                .opacity(0)
+                .symbolSize(0)
         }
         .chartXScale(domain: 0 ... years)
         .chartYScale(domain: floor ... top)
@@ -75,6 +81,16 @@ struct SavingsCurve: View {
             GeometryReader { geometry in
                 let plot = proxy.plotFrame.map { geometry[$0] } ?? .zero
                 ZStack {
+                    SavingsSpread(
+                        upper: SavingsSpread.placed(outlook.points, plot: plot, proxy: proxy),
+                        lower: SavingsSpread.placed(outlook.cashPoints, plot: plot, proxy: proxy),
+                        sand: palette.cash,
+                        zeroY: proxy.position(forY: 0).map { plot.minY + $0 },
+                        plot: plot,
+                        canvas: geometry.size,
+                        lineReveal: lineReveal,
+                        fillReveal: fillReveal
+                    )
                     if let fingerSpan {
                         scrubRule(fingerSpan.start, plot: plot, proxy: proxy)
                         scrubRule(fingerSpan.end, plot: plot, proxy: proxy)
@@ -99,6 +115,30 @@ struct SavingsCurve: View {
         }
         .padding(.top, 20)
         .overlay(alignment: .top) { yearLabel }
+        .onAppear {
+            if shown { playIn() }
+        }
+        .onChange(of: shown) { _, show in
+            guard show else {
+                withoutAnimation {
+                    didPlay = false
+                    lineReveal = 0
+                    fillReveal = 0
+                }
+                return
+            }
+            playIn()
+        }
+    }
+
+    /// Curve draws on first, sand follows. Hidden plans reset so the next visit draws again.
+    private func playIn() {
+        guard !didPlay else { return }
+        didPlay = true
+        let curve = reduceMotion ? nil : Animation.easeOut(duration: 0.9)
+        let fill = reduceMotion ? nil : Animation.easeOut(duration: 0.9).delay(0.15)
+        withAnimation(curve) { lineReveal = 1 }
+        withAnimation(fill) { fillReveal = 1 }
     }
 
     /// Sits in the padding above the plot, centered, whether one year or a span.

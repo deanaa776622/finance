@@ -73,7 +73,7 @@ struct SavingsTunerView: View {
             statusSection
             if isPro, let outlook = draftOutlook {
                 Section {
-                    SavingsCurve(outlook: outlook)
+                    SavingsCurve(outlook: outlook, shown: showsChrome)
                         .groupPlainRow()
                 }
             }
