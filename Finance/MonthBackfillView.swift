@@ -158,7 +158,7 @@ struct MonthBackfillView: View {
     }
 
     private var canSave: Bool {
-        guard portfolio.canBackfill(month), let assets, let debt else { return false }
+        guard ProPreview.unlocked, portfolio.canBackfill(month), let assets, let debt else { return false }
         return assets > 0 || debt > 0
     }
 

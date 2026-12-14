@@ -177,7 +177,7 @@ struct PortfolioMenu: ViewModifier {
             #endif
             Button("iCloud 備份") { showBackup = true }
             Button("補登過去月份") {
-                guard isPro else {
+                guard ProPreview.unlocked else {
                     showBackfillLocked = true
                     return
                 }

@@ -8,6 +8,11 @@ enum ProPreview {
     #endif
     static let freeAssetLimit = 10
 
+    /// Live value. A menu action can outlive the view that built it.
+    static var unlocked: Bool {
+        UserDefaults.standard.bool(forKey: key)
+    }
+
     static func canAddAsset(count: Int, isPro: Bool) -> Bool {
         isPro || count < freeAssetLimit
     }

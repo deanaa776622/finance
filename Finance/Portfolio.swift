@@ -346,7 +346,7 @@ final class Portfolio {
     }
 
     func addBackfill(_ row: MonthBackfill) {
-        guard canBackfill(row.month) else { return }
+        guard ProPreview.unlocked, canBackfill(row.month) else { return }
         if let index = backfills.firstIndex(where: { $0.month == row.month }) {
             backfills[index] = row
         } else {
