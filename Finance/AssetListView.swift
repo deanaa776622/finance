@@ -567,6 +567,44 @@ struct AssetListView: View {
         return (anchor.minX - listGlobalOrigin.x - 16, top, height)
     }
 
+    /// The five colors from 顏色. Same swatch the trend legend uses.
+    private func assetColor(_ kind: AssetKind) -> Color {
+        palette.glow(for: kind, factor: 0)
+    }
+
+    /// 原型 through the gap’s midpoint, then 槓桿. The rail stays one length.
+    private var paintedPair: (
+        original: (x: CGFloat, top: CGFloat, height: CGFloat),
+        leverage: (x: CGFloat, top: CGFloat, height: CGFloat)
+    )? {
+        guard stockPairAvailable, !groups.stocksMerged, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged,
+              let originalTitle = linkTitle, let leverageTitle = linkLeverageTitle else { return nil }
+        let originalRows = shownBuckets.first { $0.kinds == [.original] }.flatMap { listedKeys(for: $0) }.flatMap(measuredBottom)
+        let leverageRows = shownBuckets.first { $0.kinds == [.leverage] }.flatMap { listedKeys(for: $0) }.flatMap(measuredBottom)
+        guard var head = kindSpan(title: originalTitle, rows: originalRows),
+              var tail = kindSpan(title: leverageTitle, rows: leverageRows, x: head.x) else { return nil }
+        let headBottom = head.top + head.height
+        if tail.top > headBottom {
+            let mid = (headBottom + tail.top) / 2
+            let tailBottom = tail.top + tail.height
+            head.height = mid - head.top
+            tail.top = mid
+            tail.height = tailBottom - mid
+        } else if tail.top > head.top + 1 {
+            head.height = tail.top - head.top
+        }
+        return (head, tail)
+    }
+
+    private func kindSpan(title: CGRect, rows: CGFloat?, x: CGFloat? = nil) -> (x: CGFloat, top: CGFloat, height: CGFloat)? {
+        let top = title.minY - listGlobalOrigin.y
+        var bottom = title.maxY - listGlobalOrigin.y
+        if let rows { bottom = max(bottom, rows - listGlobalOrigin.y) }
+        let height = bottom - top
+        guard height > 1 else { return nil }
+        return (x ?? title.minX - listGlobalOrigin.x - 16, top, height)
+    }
+
     private var stockLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
         guard stockPairAvailable, !groups.stocksMerged, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged,
               let original = linkOriginal, let leverage = linkLeverage else { return nil }
@@ -741,16 +779,19 @@ struct AssetListView: View {
             } else if groups.stocksMerged, let stub = stockStub {
                 linkMark(stub, collapsed: false, color: Color.primary.opacity(0.85))
                 if let cash = cashLine {
-                    linkMark(cash, collapsed: collapsingLiquid && linkCollapsed, color: .secondary)
+                    linkMark(cash, collapsed: collapsingLiquid && linkCollapsed, color: assetColor(.cash))
                 }
                 realLinkMark
                 debtLinkMark
             } else {
-                if let line = stockLine {
-                    linkMark(line, collapsed: linkCollapsed, color: .secondary)
+                if let pair = paintedPair {
+                    linkMark(pair.original, collapsed: linkCollapsed, color: assetColor(.original))
+                    linkMark(pair.leverage, collapsed: linkCollapsed, color: assetColor(.leverage))
+                } else if let line = stockLine {
+                    linkMark(line, collapsed: linkCollapsed, color: assetColor(.original))
                 }
                 if let cash = cashLine {
-                    linkMark(cash, collapsed: collapsingLiquid && linkCollapsed, color: .secondary)
+                    linkMark(cash, collapsed: collapsingLiquid && linkCollapsed, color: assetColor(.cash))
                 }
                 realLinkMark
                 debtLinkMark
@@ -762,14 +803,14 @@ struct AssetListView: View {
     @ViewBuilder
     private var realLinkMark: some View {
         if let real = realLine {
-            linkMark(real, collapsed: collapsingAsset && linkCollapsed, color: .secondary)
+            linkMark(real, collapsed: collapsingAsset && linkCollapsed, color: assetColor(.realEstate))
         }
     }
 
     @ViewBuilder
     private var debtLinkMark: some View {
         if let debt = debtLine {
-            linkMark(debt, collapsed: collapsingNet && linkCollapsed, color: .secondary)
+            linkMark(debt, collapsed: collapsingNet && linkCollapsed, color: assetColor(.debt))
         }
     }
 
