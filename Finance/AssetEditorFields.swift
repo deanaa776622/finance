@@ -50,8 +50,8 @@ struct AssetEditorFields: View {
             VStack(alignment: .leading, spacing: 0) {
                 revealed(usesSharePrice) { shareFields }
                 revealed(kind == .leverage) { leverageRow }
-                nameRow
                 Divider()
+                nameRow
                 currencyRow
                 revealed(currency != .twd) { rateRow }
                 Divider()
@@ -112,13 +112,11 @@ struct AssetEditorFields: View {
                         }
                     }
             }
-            Divider()
             labeled(isPledge ? "質押股數" : "股數") {
                 TextField("", text: NumberParse.money($sharesText, fractionDigits: 8))
                     .keyboardType(.decimalPad)
                     .focused(focus, equals: .shares)
             }
-            Divider()
             labeled("單價") {
                 HStack {
                     TextField("", text: NumberParse.money($priceText))
@@ -141,17 +139,14 @@ struct AssetEditorFields: View {
     }
 
     private var leverageRow: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Divider()
-            labeled("槓桿倍數") {
-                PaletteSegments(
-                    titles: Self.leverageSteps.map(\.title),
-                    index: Self.leverageSteps.firstIndex { $0.value == leverage } ?? 1,
-                    enabled: true,
-                    tint: UIColor(kindTint),
-                    titleInk: UIColor(knobInk)
-                ) { leverage = Self.leverageSteps[$0].value }
-            }
+        labeled("槓桿倍數") {
+            PaletteSegments(
+                titles: Self.leverageSteps.map(\.title),
+                index: Self.leverageSteps.firstIndex { $0.value == leverage } ?? 1,
+                enabled: true,
+                tint: UIColor(kindTint),
+                titleInk: UIColor(knobInk)
+            ) { leverage = Self.leverageSteps[$0].value }
         }
     }
 
@@ -206,25 +201,22 @@ struct AssetEditorFields: View {
     }
 
     private var rateRow: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Divider()
-            labeled("幣值") {
-                HStack {
-                    TextField("匯率", text: NumberParse.money($rateText, fractionDigits: 4))
-                        .keyboardType(.decimalPad)
-                        .focused(focus, equals: .rate)
-                    Button(action: onLookupRate) {
-                        if rateState == .quoting || isRefreshingTotal {
-                            ProgressView()
-                        } else {
-                            Text(rateButtonTitle)
-                        }
+        labeled("幣值") {
+            HStack {
+                TextField("匯率", text: NumberParse.money($rateText, fractionDigits: 4))
+                    .keyboardType(.decimalPad)
+                    .focused(focus, equals: .rate)
+                Button(action: onLookupRate) {
+                    if rateState == .quoting || isRefreshingTotal {
+                        ProgressView()
+                    } else {
+                        Text(rateButtonTitle)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(canLookupRate && !isRefreshingTotal ? actionTint : .primary)
-                    .accessibilityLabel(rateButtonTitle)
-                    .disabled(!canLookupRate || isRefreshingTotal)
                 }
+                .buttonStyle(.bordered)
+                .tint(canLookupRate && !isRefreshingTotal ? actionTint : .primary)
+                .accessibilityLabel(rateButtonTitle)
+                .disabled(!canLookupRate || isRefreshingTotal)
             }
         }
     }
