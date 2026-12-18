@@ -572,28 +572,22 @@ struct AssetListView: View {
         palette.glow(for: kind, factor: 0)
     }
 
-    /// 原型 through the gap’s midpoint, then 槓桿. The rail stays one length.
-    private var paintedPair: (
-        original: (x: CGFloat, top: CGFloat, height: CGFloat),
-        leverage: (x: CGFloat, top: CGFloat, height: CGFloat)
-    )? {
-        guard stockPairAvailable, !groups.stocksMerged, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged,
-              let originalTitle = linkTitle, let leverageTitle = linkLeverageTitle else { return nil }
-        let originalRows = shownBuckets.first { $0.kinds == [.original] }.flatMap { listedKeys(for: $0) }.flatMap(measuredBottom)
-        let leverageRows = shownBuckets.first { $0.kinds == [.leverage] }.flatMap { listedKeys(for: $0) }.flatMap(measuredBottom)
-        guard var head = kindSpan(title: originalTitle, rows: originalRows),
-              var tail = kindSpan(title: leverageTitle, rows: leverageRows, x: head.x) else { return nil }
-        let headBottom = head.top + head.height
-        if tail.top > headBottom {
-            let mid = (headBottom + tail.top) / 2
-            let tailBottom = tail.top + tail.height
-            head.height = mid - head.top
-            tail.top = mid
-            tail.height = tailBottom - mid
-        } else if tail.top > head.top + 1 {
-            head.height = tail.top - head.top
-        }
-        return (head, tail)
+    /// 原型. The other four categories use this same title span.
+    private var originalSegment: (x: CGFloat, top: CGFloat, height: CGFloat)? {
+        guard stockPairAvailable, !groups.stocksMerged, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged else { return nil }
+        return leafLine(title: linkTitle, kinds: [.original])
+    }
+
+    private var leverageSegment: (x: CGFloat, top: CGFloat, height: CGFloat)? {
+        guard stockPairAvailable, !groups.stocksMerged, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged else { return nil }
+        return leafLine(title: linkLeverageTitle, kinds: [.leverage])
+    }
+
+    /// Title top through the last open row. Same length rule for every category.
+    private func leafLine(title: CGRect?, kinds: [AssetKind]) -> (x: CGFloat, top: CGFloat, height: CGFloat)? {
+        guard let title else { return nil }
+        let rows = shownBuckets.first { $0.kinds == kinds }.flatMap { listedKeys(for: $0) }.flatMap(measuredBottom)
+        return kindSpan(title: title, rows: rows)
     }
 
     private func kindSpan(title: CGRect, rows: CGFloat?, x: CGFloat? = nil) -> (x: CGFloat, top: CGFloat, height: CGFloat)? {
@@ -603,13 +597,6 @@ struct AssetListView: View {
         let height = bottom - top
         guard height > 1 else { return nil }
         return (x ?? title.minX - listGlobalOrigin.x - 16, top, height)
-    }
-
-    private var stockLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
-        guard stockPairAvailable, !groups.stocksMerged, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged,
-              let original = linkOriginal, let leverage = linkLeverage else { return nil }
-        let rows = shownBuckets.first { $0.kinds == [.leverage] }.flatMap { listedKeys(for: $0) }.flatMap(measuredBottom)
-        return linkSpan(from: original, title: linkTitle, through: leverage, endTitle: linkLeverageTitle, rows: rows)
     }
 
     private var stockStub: (x: CGFloat, top: CGFloat, height: CGFloat)? {
@@ -622,69 +609,16 @@ struct AssetListView: View {
         return (x, original.midY - listGlobalOrigin.y - 14, 28)
     }
 
-    /// Gray join from the group above 現金 down to 現金. Tap merges into 流動.
+    /// 現金. Same title span as 原型. Tap merges into 流動.
     private var cashLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
-        guard cashJoinAvailable, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged, !linkCollapsed || collapsingLiquid,
-              let cashTitle = linkCashTitle else { return nil }
-        let top = cashAnchorMaxY + 8
-        guard top > 1 else { return nil }
-        var bottom = cashTitle.maxY
-        if let cash = shownBuckets.first(where: { $0.kinds == [.cash] }),
-           let keys = listedKeys(for: cash),
-           let row = measuredBottom(keys) {
-            bottom = max(bottom, row)
-        }
-        let height = bottom - top
-        guard height > 1 else { return nil }
-        return (cashTitle.minX - listGlobalOrigin.x - 16, top - listGlobalOrigin.y, height)
+        guard cashJoinAvailable, !groups.liquidMerged, !groups.assetMerged, !groups.netMerged, !linkCollapsed || collapsingLiquid else { return nil }
+        return leafLine(title: linkCashTitle, kinds: [.cash])
     }
 
-    /// Bottom of 槓桿, or of 股票 once that pair is merged.
-    private var cashAnchorMaxY: CGFloat {
-        if groups.stocksMerged, let stockTitle = linkTitle {
-            var top = stockTitle.maxY
-            if let stock = shownBuckets.first(where: { $0.kinds == [.original, .leverage] }),
-               let keys = listedKeys(for: stock),
-               let row = measuredBottom(keys) {
-                top = max(top, row)
-            }
-            return top
-        }
-        guard let leverageTitle = linkLeverageTitle else { return 0 }
-        var top = leverageTitle.maxY
-        if let leverage = shownBuckets.first(where: { $0.kinds == [.leverage] }),
-           let keys = listedKeys(for: leverage),
-           let row = measuredBottom(keys) {
-            top = max(top, row)
-        }
-        return top
-    }
-
-    /// Gray join from the group above 實體 down through 實體. Tap merges them into 資產.
+    /// 實體. Same title span as 原型. Tap merges them into 資產.
     private var realLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
-        guard assetJoinAvailable, !groups.assetMerged, !groups.netMerged, !linkCollapsed || collapsingAsset,
-              let realTitle = linkRealTitle else { return nil }
-        let top = realAnchorMaxY + 8
-        guard top > 1 else { return nil }
-        var bottom = realTitle.maxY
-        if let real = shownBuckets.first(where: { $0.kinds == [.realEstate] }),
-           let keys = listedKeys(for: real),
-           let row = measuredBottom(keys) {
-            bottom = max(bottom, row)
-        }
-        let height = bottom - top
-        guard height > 1 else { return nil }
-        return (realTitle.minX - listGlobalOrigin.x - 16, top - listGlobalOrigin.y, height)
-    }
-
-    private var realAnchorMaxY: CGFloat {
-        guard let above = bucketAboveReal else { return 0 }
-        let titleBottom = above.kinds == [.cash] ? (linkCashTitle?.maxY ?? 0) : (linkTitle?.maxY ?? 0)
-        var top = titleBottom
-        if let keys = listedKeys(for: above), let row = measuredBottom(keys) {
-            top = max(top, row)
-        }
-        return top
+        guard assetJoinAvailable, !groups.assetMerged, !groups.netMerged, !linkCollapsed || collapsingAsset else { return nil }
+        return leafLine(title: linkRealTitle, kinds: [.realEstate])
     }
 
     private var assetLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
@@ -707,43 +641,10 @@ struct AssetListView: View {
         return (x, original.midY - listGlobalOrigin.y - 14, 28)
     }
 
-    /// Gray join from the group above 負債 down through 負債. Tap merges them into 總淨值.
+    /// 負債. Same title span as 原型. Tap merges them into 總淨值.
     private var debtLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
-        guard netJoinAvailable, !groups.netMerged, !linkCollapsed || collapsingNet,
-              let debtTitle = linkDebtTitle else { return nil }
-        let top = debtAnchorMaxY + 8
-        guard top > 1 else { return nil }
-        var bottom = debtTitle.maxY
-        if let debt = shownBuckets.first(where: { $0.kinds == [.debt] }),
-           let keys = listedKeys(for: debt),
-           let row = measuredBottom(keys) {
-            bottom = max(bottom, row)
-        }
-        let height = bottom - top
-        guard height > 1 else { return nil }
-        return (debtTitle.minX - listGlobalOrigin.x - 16, top - listGlobalOrigin.y, height)
-    }
-
-    private var debtAnchorMaxY: CGFloat {
-        guard let above = bucketAboveDebt else { return 0 }
-        let titleBottom: CGFloat
-        if above.kinds == [.cash] {
-            titleBottom = linkCashTitle?.maxY ?? 0
-        } else if above.kinds == [.realEstate] {
-            titleBottom = linkRealTitle?.maxY ?? 0
-        } else {
-            titleBottom = linkTitle?.maxY ?? 0
-        }
-        var top = titleBottom
-        if let keys = listedKeys(for: above), let row = measuredBottom(keys) {
-            top = max(top, row)
-        }
-        return top
-    }
-
-    private var bucketAboveDebt: AssetBucket? {
-        guard let index = shownBuckets.firstIndex(where: { $0.kinds == [.debt] }), index > 0 else { return nil }
-        return shownBuckets[index - 1]
+        guard netJoinAvailable, !groups.netMerged, !linkCollapsed || collapsingNet else { return nil }
+        return leafLine(title: linkDebtTitle, kinds: [.debt])
     }
 
     private var netLine: (x: CGFloat, top: CGFloat, height: CGFloat)? {
@@ -784,11 +685,11 @@ struct AssetListView: View {
                 realLinkMark
                 debtLinkMark
             } else {
-                if let pair = paintedPair {
-                    linkMark(pair.original, collapsed: linkCollapsed, color: assetColor(.original))
-                    linkMark(pair.leverage, collapsed: linkCollapsed, color: assetColor(.leverage))
-                } else if let line = stockLine {
-                    linkMark(line, collapsed: linkCollapsed, color: assetColor(.original))
+                if let original = originalSegment {
+                    linkMark(original, collapsed: linkCollapsed, color: assetColor(.original))
+                }
+                if let leverage = leverageSegment {
+                    linkMark(leverage, collapsed: linkCollapsed, color: assetColor(.leverage))
                 }
                 if let cash = cashLine {
                     linkMark(cash, collapsed: collapsingLiquid && linkCollapsed, color: assetColor(.cash))
