@@ -2,7 +2,7 @@ import Foundation
 
 /// Opens a blank mail draft to the developer. Asset amounts stay out of the message.
 enum FeedbackMail {
-    static let address = "deanaa776622@yahoo.com.tw"
+    static let address = "suppers-lullaby-5e@icloud.com"
 
     static var url: URL? {
         var parts = URLComponents()

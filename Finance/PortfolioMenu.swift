@@ -102,7 +102,7 @@ struct PortfolioMenu: ViewModifier {
             .alert("無法開啟郵件", isPresented: $showMailError) {
                 Button("好", role: .cancel) {}
             } message: {
-                Text("請寄信到 \(FeedbackMail.address)")
+                Text("這台裝置目前無法開啟郵件。")
             }
     }
 
