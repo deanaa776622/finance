@@ -19,6 +19,7 @@ struct PortfolioMenu: ViewModifier {
     @AppStorage("assetSortAscending") private var sortAscending = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.standDisplay) private var standDisplay
+    @Environment(\.openURL) private var openURL
     @State private var showAdd = false
     @State private var showAssetLimit = false
     @State private var showQuoteLocked = false
@@ -32,6 +33,7 @@ struct PortfolioMenu: ViewModifier {
     @State private var isRefreshing = false
     @State private var refreshConfirmed = false
     @State private var showQuoteError = false
+    @State private var showMailError = false
 
     func body(content: Content) -> some View {
         content
@@ -48,6 +50,7 @@ struct PortfolioMenu: ViewModifier {
                 showAssetLimit = false
                 showQuoteLocked = false
                 showBackfillLocked = false
+                showMailError = false
             }
             .toolbar {
                 if showsChrome, sideColumn || topColumn {
@@ -95,6 +98,11 @@ struct PortfolioMenu: ViewModifier {
                 Button("好", role: .cancel) {}
             } message: {
                 Text("免費版不能補上過去的月份。")
+            }
+            .alert("無法開啟郵件", isPresented: $showMailError) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text("請寄信到 \(FeedbackMail.address)")
             }
     }
 
@@ -183,6 +191,7 @@ struct PortfolioMenu: ViewModifier {
                 }
                 showBackfill = true
             }
+            Button("建議與反饋") { openFeedback() }
         } label: {
             Image(systemName: "gearshape")
         }
@@ -233,6 +242,16 @@ struct PortfolioMenu: ViewModifier {
         isFresh = true
     }
     #endif
+
+    private func openFeedback() {
+        guard let url = FeedbackMail.url else {
+            showMailError = true
+            return
+        }
+        openURL(url) { accepted in
+            if !accepted { showMailError = true }
+        }
+    }
 
     private func save(_ item: AssetItem) {
         saveAsset(item, portfolio: portfolio, groups: groups, isPro: isPro)
