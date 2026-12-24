@@ -18,6 +18,9 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hideAmounts") private var hideAmounts = false
     @AppStorage(ProPreview.key) private var isPro = false
+    #if DEBUG
+    @AppStorage(AppLook.key) private var look = AppLook.glow
+    #endif
     /// -1 assets, 0 home, 1 savings. Animated, so it passes through values between pages.
     @State private var panel: CGFloat = 0
     /// The page the sheet is committed to. Stays on a detent, so a flick cannot park between pages and lock the list.
@@ -151,7 +154,7 @@ struct HomeView: View {
             }
             .ignoresSafeArea()
             .background(palette.ground.ignoresSafeArea())
-            .preferredColorScheme(palette.colorScheme)
+            .preferredColorScheme(statusScheme)
             .toolbar((sideStatus || topColumn) && abs(panel + drag) > 0.5 ? .visible : .hidden, for: .navigationBar)
         }
         .environment(\.standDisplay, exhibit)
@@ -255,6 +258,15 @@ struct HomeView: View {
         .accessibilityAction(named: "總淨值") { snapLens(0) }
         .accessibilityAction(named: "總曝險") { snapLens(1) }
         .accessibilityLabel(heroLabel(panel))
+        .modifier(HeroLook())
+    }
+
+    /// Light paper under the status icons. The asset list keeps the night scheme.
+    private var statusScheme: ColorScheme {
+        #if DEBUG
+        if look == .light, panel + drag >= 0 { return .light }
+        #endif
+        return palette.colorScheme
     }
 
     /// Status column on the left or the right. A tall frame must not steal the menu while this is set.

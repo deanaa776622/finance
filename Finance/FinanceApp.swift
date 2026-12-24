@@ -29,7 +29,6 @@ struct FinanceApp: App {
                 .environment(portfolio)
                 .environment(palette)
                 .environment(proStore)
-                .preferredColorScheme(palette.colorScheme)
                 .task { await proStore.listen() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { ICloudBackup.backupIfDue() }

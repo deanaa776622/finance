@@ -14,6 +14,7 @@ struct PortfolioMenu: ViewModifier {
     @AppStorage(ProPreview.key) private var isPro = false
     #if DEBUG
     @AppStorage(ProPreview.freshKey) private var isFresh = false
+    @AppStorage(AppLook.key) private var look = AppLook.glow
     #endif
     @AppStorage("assetSortKey") private var sortKey = "stored"
     @AppStorage("assetSortAscending") private var sortAscending = true
@@ -181,6 +182,12 @@ struct PortfolioMenu: ViewModifier {
             #endif
             Button("升級完整版") { showPaywall = true }
             #if DEBUG
+            Menu("主題") {
+                previewChoice("光暈", chosen: look == .glow) { look = .glow }
+                previewChoice("純色", chosen: look == .flat) { look = .flat }
+                previewChoice("柔光", chosen: look == .soft) { look = .soft }
+                previewChoice("淺色", chosen: look == .light) { look = .light }
+            }
             Button("顏色設定") { showColors = true }
             #endif
             Button("iCloud 備份") { showBackup = true }

@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// Debug backgrounds for the home screen and the docked total card. Release stays on 光暈.
+enum AppLook: String {
+    case glow, flat, soft, light
+    static let key = "debugAppLook"
+}
+
 /// One soft light per bucket: size = progress toward that slice of 目標總額, color fades to its own gray with allocation drift.
 struct GlowOrb: Identifiable {
     let id: String
@@ -75,39 +81,65 @@ struct GlowBackground: View {
     var screen: CGSize
     @Environment(Palette.self) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if DEBUG
+    @AppStorage(AppLook.key) private var look = AppLook.glow
+    #else
+    private let look = AppLook.glow
+    #endif
 
     var body: some View {
         GeometryReader { geo in
             let home = max(screen.width * screen.height, 1)
             let scale = sqrt(geo.size.width * geo.size.height / home)
+            let spread: CGFloat = look == .soft ? 1.28 : 1
+            let haze: CGFloat = look == .soft ? 1.9 : 1
+            let alpha = look == .soft ? 0.38 : GlowOrb.alpha
             ZStack {
-                LinearGradient(
-                    colors: [palette.canvasTop, palette.ground],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                ForEach(orbs) { orb in
-                    let d = orb.diameter * scale
-                    let blur = GlowOrb.fullBlur * d / GlowOrb.fullDiameter
-                    if reduceMotion || orb.points.count < 2 {
-                        glowCircle(orb, diameter: d, blur: blur, alpha: GlowOrb.alpha, point: .zero, in: geo)
-                    } else {
-                        TimelineView(.animation) { timeline in
-                            glowCircle(
-                                orb,
-                                diameter: d,
-                                blur: blur,
-                                alpha: GlowOrb.alpha,
-                                point: drift(orb, at: timeline.date),
-                                in: geo
-                            )
+                sky
+                if look != .flat {
+                    ForEach(orbs) { orb in
+                        let d = orb.diameter * scale * spread
+                        let blur = GlowOrb.fullBlur * d / GlowOrb.fullDiameter * haze
+                        if reduceMotion || orb.points.count < 2 {
+                            glowCircle(orb, diameter: d, blur: blur, alpha: alpha, point: .zero, in: geo)
+                        } else {
+                            TimelineView(.animation) { timeline in
+                                glowCircle(
+                                    orb,
+                                    diameter: d,
+                                    blur: blur,
+                                    alpha: alpha,
+                                    point: drift(orb, at: timeline.date),
+                                    in: geo
+                                )
+                            }
                         }
                     }
                 }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var sky: some View {
+        if look == .flat {
+            palette.ground
+        } else if look == .light {
+            LinearGradient(
+                colors: [
+                    palette.ground.mix(with: .white, by: 0.93),
+                    palette.ground.mix(with: .white, by: 0.84),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        } else {
+            LinearGradient(
+                colors: [palette.canvasTop, palette.ground],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
     }
 
     private func glowCircle(
@@ -160,5 +192,24 @@ struct GlowBackground: View {
         case AssetKind.cash.rawValue: 4.2
         default: 1
         }
+    }
+}
+
+/// Light paper needs dark type on the home card. The list behind it stays on the night scheme.
+struct HeroLook: ViewModifier {
+    #if DEBUG
+    @AppStorage(AppLook.key) private var look = AppLook.glow
+    #endif
+
+    func body(content: Content) -> some View {
+        #if DEBUG
+        if look == .light {
+            content.preferredColorScheme(.light)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
