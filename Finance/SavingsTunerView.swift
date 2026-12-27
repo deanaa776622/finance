@@ -351,12 +351,23 @@ struct SavingsTunerView: View {
 
     private func percentRow(_ title: String, text: Binding<String>, focus: Field) -> some View {
         HStack {
-            Text(title)
             #if DEBUG
+            ledgerLabel(title)
             ledgerTrack(focus)
+            ledgerValue {
+                HStack(spacing: 0) {
+                    TextField("0", text: text)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .focused($field, equals: focus)
+                        .frame(width: 72)
+                    Text("%").foregroundStyle(palette.quietInk)
+                }
+            }
             #else
+            Text(title)
             Spacer()
-            #endif
             TextField("0", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -364,6 +375,7 @@ struct SavingsTunerView: View {
                 .focused($field, equals: focus)
                 .frame(width: 72)
             Text("%").foregroundStyle(palette.quietInk)
+            #endif
         }
         .foregroundStyle(palette.ink)
         #if DEBUG
@@ -380,31 +392,37 @@ struct SavingsTunerView: View {
         keepSign: Bool = false
     ) -> some View {
         HStack {
-            Text(title)
             #if DEBUG
+            ledgerLabel(title)
             ledgerTrack(field)
+            ledgerValue { moneyValue(text, field: field, keepSign: keepSign) }
             #else
+            Text(title)
             Spacer()
+            moneyValue(text, field: field, keepSign: keepSign)
             #endif
-            HStack(spacing: 0) {
-                if keepSign, text.wrappedValue.hasPrefix("-") {
-                    Text("−")
-                        .accessibilityHidden(true)
-                }
-                TextField("0", text: keepSign ? magnitude(text) : grouped(text))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .focused($field, equals: field)
-                    .fixedSize(horizontal: keepSign && text.wrappedValue.hasPrefix("-"), vertical: false)
-                    .frame(
-                        minWidth: keepSign && text.wrappedValue.hasPrefix("-") ? 0 : 120,
-                        alignment: .trailing
-                    )
-            }
         }
         .foregroundStyle(palette.ink)
         .accessibilityElement(children: .combine)
+    }
+
+    private func moneyValue(_ text: Binding<String>, field: Field, keepSign: Bool) -> some View {
+        HStack(spacing: 0) {
+            if keepSign, text.wrappedValue.hasPrefix("-") {
+                Text("−")
+                    .accessibilityHidden(true)
+            }
+            TextField("0", text: keepSign ? magnitude(text) : grouped(text))
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .focused($field, equals: field)
+                .fixedSize(horizontal: keepSign && text.wrappedValue.hasPrefix("-"), vertical: false)
+                .frame(
+                    minWidth: keepSign && text.wrappedValue.hasPrefix("-") ? 0 : 120,
+                    alignment: .trailing
+                )
+        }
     }
 
     private func grouped(_ text: Binding<String>) -> Binding<String> {

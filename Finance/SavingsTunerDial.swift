@@ -24,6 +24,20 @@ extension SavingsTunerView {
         }
     }
 
+    /// Same width as the longest adjustable label, so every track starts on one vertical line.
+    func ledgerLabel(_ title: String) -> some View {
+        ZStack(alignment: .leading) {
+            Text("月投資額").hidden().accessibilityHidden(true)
+            Text(title)
+        }
+    }
+
+    /// Shared trailing column. A longer amount can still grow and shorten that row's track.
+    func ledgerValue<Value: View>(@ViewBuilder _ value: () -> Value) -> some View {
+        value()
+            .frame(minWidth: 120, alignment: .trailing)
+    }
+
     func ledgerTrack(_ field: Field) -> some View {
         LedgerTrack(
             field: ledgerField(field),
