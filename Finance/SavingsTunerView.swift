@@ -5,22 +5,22 @@ struct SavingsTunerView: View {
     var sideColumn = false
     var topColumn = false
     var assetGroups = AssetGroups()
-    @Environment(Portfolio.self) private var portfolio
-    @Environment(Palette.self) private var palette
+    @Environment(Portfolio.self) var portfolio
+    @Environment(Palette.self) var palette
     @AppStorage("hideAmounts") private var hideAmounts = false
     @AppStorage(ProPreview.key) private var isPro = false
     #if DEBUG
     @AppStorage(ProPreview.freshKey) private var isFresh = false
     #endif
-    @FocusState private var field: Field?
-    @State private var costText = ""
-    @State private var withdrawText = ""
-    @State private var rateText = ""
-    @State private var pmtText = ""
-    @State private var yearsText = ""
+    @FocusState var field: Field?
+    @State var costText = ""
+    @State var withdrawText = ""
+    @State var rateText = ""
+    @State var pmtText = ""
+    @State var yearsText = ""
     /// Nil asks “given this monthly amount, how many years?” A number asks the other way.
-    @State private var horizon: Double?
-    @State private var baseline: SavingsPlan?
+    @State var horizon: Double?
+    @State var baseline: SavingsPlan?
     @State private var goalOpen = false
     @State private var planOpen = false
     @State private var statusOpen = false
@@ -30,8 +30,13 @@ struct SavingsTunerView: View {
     @State private var statusRail = Rail()
     /// Bumped after a group finishes opening, so the rail reads the settled row bottom.
     @State private var railEpoch = 0
+    #if DEBUG
+    @State var dialOpen: Field?
+    @State var dialHolding = false
+    @State var dialOrigin: DialOrigin?
+    #endif
 
-    private enum Field: Hashable { case cost, withdraw, rate, pmt, years }
+    enum Field: Hashable { case cost, withdraw, rate, pmt, years }
 
     var body: some View {
         groups
@@ -58,8 +63,11 @@ struct SavingsTunerView: View {
             .onChange(of: portfolio.allocableTotal) { _, _ in
                 if horizon != nil { applyHorizon() } else { syncYears() }
             }
-            .onChange(of: field) { old, _ in
+            .onChange(of: field) { old, now in
                 finishPercent(old)
+                #if DEBUG
+                if now != nil { closeDial(keepValue: true) }
+                #endif
             }
             .onChange(of: horizonNote) { _, _ in
                 railEpoch += 1
@@ -75,6 +83,9 @@ struct SavingsTunerView: View {
                 Section {
                     SavingsCurve(outlook: outlook, shown: showsChrome)
                         .groupPlainRow()
+                        #if DEBUG
+                        .onTapGesture { closeDial(keepValue: true) }
+                        #endif
                 }
             }
         }
@@ -93,6 +104,13 @@ struct SavingsTunerView: View {
         .overlay(alignment: .topLeading) { groupRails }
         .scrollEdgeFade()
         .scrollDismissesKeyboard(.interactively)
+        #if DEBUG
+        .background {
+            palette.ground
+                .contentShape(Rectangle())
+                .onTapGesture { closeDial(keepValue: true) }
+        }
+        #endif
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -107,6 +125,9 @@ struct SavingsTunerView: View {
     private var goalSection: some View {
         Section {
             GroupTitle(title: "目標", value: targetAmountText, open: goalOpen, valueMuted: true, titleFrame: { goalRail.title = $0 }) {
+                #if DEBUG
+                closeDial(keepValue: true)
+                #endif
                 toggle($goalOpen, $goalRail)
             }
             .groupHeaderChrome()
@@ -125,6 +146,9 @@ struct SavingsTunerView: View {
             if isPro {
                 Section {
                     GroupTitle(title: "計畫", value: planTimeText, open: planOpen, valueMuted: true, titleFrame: { planRail.title = $0 }) {
+                        #if DEBUG
+                        closeDial(keepValue: true)
+                        #endif
                         toggle($planOpen, $planRail)
                     }
                     .groupHeaderChrome()
@@ -137,11 +161,17 @@ struct SavingsTunerView: View {
                             .groupCardRow(isFirst: false, isLast: horizonNote == nil, measureID: railEpoch) {
                                 if horizonNote == nil { planRail.bottom = $0 }
                             }
+                            #if DEBUG
+                            .simultaneousGesture(TapGesture().onEnded { closeDial(keepValue: true) })
+                            #endif
                         if let note = horizonNote {
                             Text(note)
                                 .font(.footnote)
                                 .foregroundStyle(palette.quietInk)
                                 .groupCardRow(isFirst: false, isLast: true, measureID: railEpoch) { planRail.bottom = $0 }
+                                #if DEBUG
+                                .onTapGesture { closeDial(keepValue: true) }
+                                #endif
                         }
                     }
                 }
@@ -155,6 +185,9 @@ struct SavingsTunerView: View {
     private var statusSection: some View {
         Section {
             GroupTitle(title: "現狀", value: currentAssetsText, open: statusOpen, valueMuted: true, titleFrame: { statusRail.title = $0 }) {
+                #if DEBUG
+                closeDial(keepValue: true)
+                #endif
                 toggle($statusOpen, $statusRail)
             }
             .groupHeaderChrome()
@@ -163,9 +196,11 @@ struct SavingsTunerView: View {
                 liquidAssetsRow(isLast: false)
                 LabeledContent("額外收入") {
                     Text(incomeShortfallText)
+                        .monospacedDigit()
                         .foregroundStyle(palette.quietInk)
                 }
                 .groupCardRow(isFirst: false, isLast: true, measureID: railEpoch) { statusRail.bottom = $0 }
+                .onTapGesture { closeDial(keepValue: true) }
                 #else
                 liquidAssetsRow(isLast: true)
                 #endif
@@ -177,15 +212,24 @@ struct SavingsTunerView: View {
     private func liquidAssetsRow(isLast: Bool) -> some View {
         LabeledContent("目前流動資產") {
             Text(currentAssetsText)
+                .monospacedDigit()
                 .foregroundStyle(palette.quietInk)
         }
         .groupCardRow(isFirst: true, isLast: isLast, measureID: isLast ? railEpoch : 0) { y in
             if isLast { statusRail.bottom = y }
         }
+        #if DEBUG
+        .onTapGesture { closeDial(keepValue: true) }
+        #endif
     }
 
     private func notePayment(_ old: String, _ new: String) {
-        guard field == .pmt else { return }
+        #if DEBUG
+        let dialing = dialOpen == .pmt
+        #else
+        let dialing = false
+        #endif
+        guard field == .pmt || dialing else { return }
         if let solved = solvedPayment(),
            let shown = NumberParse.decimal(new),
            shown == solved || shown == -solved {
@@ -297,6 +341,7 @@ struct SavingsTunerView: View {
             TextField("0", text: $yearsText)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
+                .monospacedDigit()
                 .focused($field, equals: .years)
                 .frame(width: 72)
             Text("年").foregroundStyle(palette.quietInk)
@@ -307,15 +352,25 @@ struct SavingsTunerView: View {
     private func percentRow(_ title: String, text: Binding<String>, focus: Field) -> some View {
         HStack {
             Text(title)
+            #if DEBUG
+            ledgerTrack(focus)
+            #else
             Spacer()
+            #endif
             TextField("0", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
+                .monospacedDigit()
                 .focused($field, equals: focus)
                 .frame(width: 72)
             Text("%").foregroundStyle(palette.quietInk)
         }
         .foregroundStyle(palette.ink)
+        #if DEBUG
+        .simultaneousGesture(TapGesture().onEnded {
+            if dialOpen != nil, dialOpen != focus { closeDial(keepValue: true) }
+        })
+        #endif
     }
 
     private func moneyRow(
@@ -326,7 +381,11 @@ struct SavingsTunerView: View {
     ) -> some View {
         HStack {
             Text(title)
+            #if DEBUG
+            ledgerTrack(field)
+            #else
             Spacer()
+            #endif
             HStack(spacing: 0) {
                 if keepSign, text.wrappedValue.hasPrefix("-") {
                     Text("−")
@@ -335,6 +394,7 @@ struct SavingsTunerView: View {
                 TextField("0", text: keepSign ? magnitude(text) : grouped(text))
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
                     .focused($field, equals: field)
                     .fixedSize(horizontal: keepSign && text.wrappedValue.hasPrefix("-"), vertical: false)
                     .frame(
@@ -415,7 +475,7 @@ struct SavingsTunerView: View {
         return percentText(value)
     }
 
-    private func percentText(_ value: Double) -> String {
+    func percentText(_ value: Double) -> String {
         String(format: "%.2f", value)
     }
 
@@ -426,7 +486,7 @@ struct SavingsTunerView: View {
     }
 
     /// The docked card reads the portfolio, not these fields. A goal alone is enough to leave 尚未設定.
-    private func publishGoal() {
+    func publishGoal() {
         guard portfolio.savings == nil else { return }
         if costText.isEmpty || withdrawText.isEmpty {
             portfolio.noteGoal(cost: nil, withdrawalRatePercent: nil)
@@ -452,7 +512,7 @@ struct SavingsTunerView: View {
         )
     }
 
-    private func applyHorizon() {
+    func applyHorizon() {
         guard let years = NumberParse.double(yearsText), years >= 0,
               let cost = NumberParse.decimal(costText),
               let withdrawal = NumberParse.double(withdrawText), withdrawal > 0, withdrawal <= 100,
@@ -471,7 +531,7 @@ struct SavingsTunerView: View {
         persist()
     }
 
-    private func syncYears() {
+    func syncYears() {
         guard field != .years, horizon == nil else { return }
         guard let years = draftOutlook?.years else {
             yearsText = ""
@@ -482,7 +542,7 @@ struct SavingsTunerView: View {
     }
 
     /// Keeps a leading minus. The shared grouped parser drops every non-digit.
-    private func contributionText(_ value: Decimal) -> String {
+    func contributionText(_ value: Decimal) -> String {
         let magnitude = NumberParse.grouped(value < 0 ? -value : value)
         return value < 0 ? "-\(magnitude)" : magnitude
     }
@@ -492,8 +552,14 @@ struct SavingsTunerView: View {
         return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
     }
 
-    private func persist() {
+    func persist() {
         guard let draft else { return }
+        #if DEBUG
+        if dialHolding {
+            portfolio.previewSavings(draft)
+            return
+        }
+        #endif
         guard baseline != draft else { return }
         baseline = draft
         portfolio.setSavings(draft)
@@ -507,6 +573,9 @@ private struct Rail {
 
 #Preview {
     let _ = {
+        #if DEBUG
+        LedgerScaleCheck.run()
+        #endif
         let egg = SavingsMath.targetAmount(cost: 1_440_000, withdrawalRatePercent: 4)
         assert(egg == .some(36_000_000))
         let gap = SavingsMath.incomeShortfall(cost: 1_440_000, presentValue: 10_000_000, withdrawalRatePercent: 4)

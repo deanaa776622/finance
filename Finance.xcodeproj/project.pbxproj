@@ -46,6 +46,10 @@
 		F449C90D5036484FB22DD932 /* AssetListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4C730906A644DC837867DB /* AssetListView.swift */; };
 		F8D5B02C3E7A49B4C6F21D88 /* ChartRangeGesture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C4A91B2D6F48A3B5E10C77 /* ChartRangeGesture.swift */; };
 		F9B3D5E26C7048B1A2D4E3F5 /* ColorDraftPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A2C4D15B6F47A091C3D2E4 /* ColorDraftPicker.swift */; };
+		A1B2C3D45E6F4789A0B1C2D3 /* LedgerScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D45E6F4789A0B1C2D4 /* LedgerScale.swift */; };
+		A1B2C3D45E6F4789A0B1C2D5 /* LedgerDialDraw.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D45E6F4789A0B1C2D6 /* LedgerDialDraw.swift */; };
+		A1B2C3D45E6F4789A0B1C2D7 /* LedgerDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D45E6F4789A0B1C2D8 /* LedgerDial.swift */; };
+		A1B2C3D45E6F4789A0B1C2D9 /* SavingsTunerDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D45E6F4789A0B1C2DA /* SavingsTunerDial.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -89,6 +93,10 @@
 		F6D7E8F99A0B42C3D4E56F77 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		F7A1C3E85B2D49A6C0E14F28 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F8D52B10C3E74A69B2D14F88 /* StockLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockLink.swift; sourceTree = "<group>"; };
+		A1B2C3D45E6F4789A0B1C2D4 /* LedgerScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerScale.swift; sourceTree = "<group>"; };
+		A1B2C3D45E6F4789A0B1C2D6 /* LedgerDialDraw.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerDialDraw.swift; sourceTree = "<group>"; };
+		A1B2C3D45E6F4789A0B1C2D8 /* LedgerDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerDial.swift; sourceTree = "<group>"; };
+		A1B2C3D45E6F4789A0B1C2DA /* SavingsTunerDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsTunerDial.swift; sourceTree = "<group>"; };
 		FDFCB427774A44B9832BED06 /* Finance.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Finance.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -140,6 +148,10 @@
 				F4B02D18C5E74A39B6D12F77 /* AssetHistory.swift */,
 				D5F9B2C83E0A41F7B6D42C01 /* MonthBackfillView.swift */,
 				E41CEA44175B4D908817A5A0 /* SavingsTunerView.swift */,
+				A1B2C3D45E6F4789A0B1C2DA /* SavingsTunerDial.swift */,
+				A1B2C3D45E6F4789A0B1C2D4 /* LedgerScale.swift */,
+				A1B2C3D45E6F4789A0B1C2D6 /* LedgerDialDraw.swift */,
+				A1B2C3D45E6F4789A0B1C2D8 /* LedgerDial.swift */,
 				F1A2B3C44D5E46F7A8B90C11 /* ProPreview.swift */,
 				F6D7E8F99A0B42C3D4E56F77 /* PaywallView.swift */,
 				285FDE10B2E64BF885533CE6 /* Editors.swift */,
@@ -266,6 +278,10 @@
 				E3A91C07B4D64F28A5C01E66 /* AssetHistory.swift in Sources */,
 				C4E8A1B72D9F40E6A5C31B90 /* MonthBackfillView.swift in Sources */,
 				E14C5B0C803D4BB4B2DDBDA6 /* SavingsTunerView.swift in Sources */,
+				A1B2C3D45E6F4789A0B1C2D9 /* SavingsTunerDial.swift in Sources */,
+				A1B2C3D45E6F4789A0B1C2D3 /* LedgerScale.swift in Sources */,
+				A1B2C3D45E6F4789A0B1C2D5 /* LedgerDialDraw.swift in Sources */,
+				A1B2C3D45E6F4789A0B1C2D7 /* LedgerDial.swift in Sources */,
 				E2B3C4D55E6F47A8B9C01D22 /* ProPreview.swift in Sources */,
 				E5C6D7E88F0A41B2C3D45E66 /* PaywallView.swift in Sources */,
 				C570C3D396394F26AC8DDE7D /* Editors.swift in Sources */,

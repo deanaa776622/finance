@@ -193,6 +193,17 @@ final class Portfolio {
         save()
     }
 
+    /// Dial preview. Glow and the docked card follow, disk stays as it was.
+    func previewSavings(_ plan: SavingsPlan) {
+        savings = plan
+        if let fv = targetFromSavings { targetTotal = fv }
+    }
+
+    func restoreSavingsPreview(_ plan: SavingsPlan?, targetTotal: Decimal?) {
+        savings = plan
+        self.targetTotal = targetTotal
+    }
+
     func items(for kind: AssetKind) -> [AssetItem] {
         items.filter { $0.kind == kind }
     }
